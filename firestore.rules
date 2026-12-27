@@ -1,0 +1,421 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'beremejikad537@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidParameters(params) {
+      return params is map &&
+        params.keys().hasOnly([
+          'resolution',
+          'seed',
+          'steps',
+          'cfgScale',
+          'sampler',
+          'duration',
+          'fps',
+          'cameraMotion',
+          'lora'
+        ]) &&
+        (!('resolution' in params) || isValidString(params.resolution, 0, 40)) &&
+        (!('seed' in params) || isValidString(params.seed, 0, 40)) &&
+        (!('steps' in params) || isValidString(params.steps, 0, 20)) &&
+        (!('cfgScale' in params) || isValidString(params.cfgScale, 0, 20)) &&
+        (!('sampler' in params) || isValidString(params.sampler, 0, 60)) &&
+        (!('duration' in params) || isValidString(params.duration, 0, 30)) &&
+        (!('fps' in params) || isValidString(params.fps, 0, 20)) &&
+        (!('cameraMotion' in params) || isValidString(params.cameraMotion, 0, 120)) &&
+        (!('lora' in params) || isValidString(params.lora, 0, 160));
+    }
+
+    function isValidWorkflowSteps(steps) {
+      return steps is list &&
+        steps.size() <= 12 &&
+        (steps.size() == 0 || (
+          steps[0] is map &&
+          steps[0].keys().hasAll(['order', 'stage', 'tool', 'detail']) &&
+          steps[0].keys().hasOnly(['order', 'stage', 'tool', 'detail']) &&
+          steps[0].order is int &&
+          steps[0].order >= 1 && steps[0].order <= 12 &&
+          isValidString(steps[0].stage, 1, 60) &&
+          isValidString(steps[0].tool, 1, 80) &&
+          isValidString(steps[0].detail, 0, 400)
+        ));
+    }
+
+    function isValidTags(tags) {
+      return tags is list &&
+        tags.size() <= 10 &&
+        (tags.size() == 0 || isValidString(tags[0], 1, 32));
+    }
+
+    function isValidTechStack(stack) {
+      return stack is list &&
+        stack.size() <= 10 &&
+        (stack.size() == 0 || isValidString(stack[0], 1, 40));
+    }
+
+    function isValidArtwork(data) {
+      return data.keys().hasAll([
+          'authorId',
+          'authorName',
+          'title',
+          'summary',
+          'mediaType',
+          'mediaUrl',
+          'posterUrl',
+          'aspectRatio',
+          'category',
+          'modelName',
+          'workflowEngine',
+          'prompt',
+          'negativePrompt',
+          'parameters',
+          'workflowSteps',
+          'workflowCode',
+          'tags',
+          'visibility',
+          'featured',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'authorId',
+          'authorName',
+          'title',
+          'summary',
+          'mediaType',
+          'mediaUrl',
+          'posterUrl',
+          'aspectRatio',
+          'category',
+          'modelName',
+          'workflowEngine',
+          'prompt',
+          'negativePrompt',
+          'parameters',
+          'workflowSteps',
+          'workflowCode',
+          'tags',
+          'visibility',
+          'featured',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.authorId) &&
+        isValidString(data.authorName, 1, 80) &&
+        isValidString(data.title, 1, 120) &&
+        isValidString(data.summary, 0, 500) &&
+        (data.mediaType == 'image' || data.mediaType == 'video') &&
+        isValidString(data.mediaUrl, 1, 1000) &&
+        isValidString(data.posterUrl, 0, 1000) &&
+        (data.aspectRatio in ['16:9', '4:3', '3:4', '1:1', '9:16']) &&
+        isValidString(data.category, 1, 60) &&
+        isValidString(data.modelName, 1, 100) &&
+        isValidString(data.workflowEngine, 1, 80) &&
+        isValidString(data.prompt, 1, 4000) &&
+        isValidString(data.negativePrompt, 0, 2000) &&
+        isValidParameters(data.parameters) &&
+        isValidWorkflowSteps(data.workflowSteps) &&
+        isValidString(data.workflowCode, 0, 16000) &&
+        isValidTags(data.tags) &&
+        (data.visibility == 'public' || data.visibility == 'draft') &&
+        data.featured is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStudioEntry(data) {
+      return data.keys().hasAll([
+          'authorId',
+          'authorName',
+          'entryType',
+          'title',
+          'summary',
+          'content',
+          'category',
+          'status',
+          'coverUrl',
+          'demoUrl',
+          'repoUrl',
+          'promptSnippet',
+          'techStack',
+          'tags',
+          'readingTime',
+          'visibility',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'authorId',
+          'authorName',
+          'entryType',
+          'title',
+          'summary',
+          'content',
+          'category',
+          'status',
+          'coverUrl',
+          'demoUrl',
+          'repoUrl',
+          'promptSnippet',
+          'techStack',
+          'tags',
+          'readingTime',
+          'visibility',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.authorId) &&
+        isValidString(data.authorName, 1, 80) &&
+        (data.entryType in ['project', 'article', 'idea']) &&
+        isValidString(data.title, 1, 140) &&
+        isValidString(data.summary, 0, 500) &&
+        isValidString(data.content, 1, 20000) &&
+        isValidString(data.category, 1, 60) &&
+        (data.status in ['active', 'completed', 'experiment', 'published', 'note']) &&
+        isValidString(data.coverUrl, 0, 1000) &&
+        isValidString(data.demoUrl, 0, 500) &&
+        isValidString(data.repoUrl, 0, 500) &&
+        isValidString(data.promptSnippet, 0, 2000) &&
+        isValidTechStack(data.techStack) &&
+        isValidTags(data.tags) &&
+        isValidString(data.readingTime, 0, 30) &&
+        (data.visibility == 'public' || data.visibility == 'draft') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCreatorProfile(data) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'tagline',
+          'bio',
+          'specialty',
+          'location',
+          'website',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'tagline',
+          'bio',
+          'specialty',
+          'location',
+          'website',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        isValidString(data.displayName, 1, 80) &&
+        isValidString(data.tagline, 0, 160) &&
+        isValidString(data.bio, 0, 1000) &&
+        isValidString(data.specialty, 0, 160) &&
+        isValidString(data.location, 0, 80) &&
+        isValidString(data.website, 0, 200) &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection: /artworks/{artworkId} ---
+    match /artworks/{artworkId} {
+      allow get: if isValidId(artworkId) && (
+        existing().visibility == 'public' ||
+        (isVerifiedUser() && existing().authorId == request.auth.uid) ||
+        isAdmin()
+      );
+
+      allow list: if existing().visibility == 'public' ||
+        (isVerifiedUser() && existing().authorId == request.auth.uid) ||
+        isAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(artworkId) &&
+        isValidArtwork(incoming()) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(artworkId) &&
+        isValidArtwork(incoming()) &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            existing().authorId == request.auth.uid && (
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'title',
+                'summary',
+                'mediaType',
+                'mediaUrl',
+                'posterUrl',
+                'aspectRatio',
+                'category',
+                'modelName',
+                'workflowEngine',
+                'prompt',
+                'negativePrompt',
+                'parameters',
+                'workflowSteps',
+                'workflowCode',
+                'tags',
+                'visibility',
+                'featured',
+                'updatedAt'
+              ]) ||
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'visibility',
+                'featured',
+                'updatedAt'
+              ])
+            )
+          )
+        );
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(artworkId) && (
+          existing().authorId == request.auth.uid ||
+          isAdmin()
+        );
+    }
+
+    // --- Collection: /entries/{entryId} (AI Projects, Articles & Creative Ideas) ---
+    match /entries/{entryId} {
+      allow get: if isValidId(entryId) && (
+        existing().visibility == 'public' ||
+        (isVerifiedUser() && existing().authorId == request.auth.uid) ||
+        isAdmin()
+      );
+
+      allow list: if existing().visibility == 'public' ||
+        (isVerifiedUser() && existing().authorId == request.auth.uid) ||
+        isAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(entryId) &&
+        isValidStudioEntry(incoming()) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(entryId) &&
+        isValidStudioEntry(incoming()) &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            existing().authorId == request.auth.uid && (
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'entryType',
+                'title',
+                'summary',
+                'content',
+                'category',
+                'status',
+                'coverUrl',
+                'demoUrl',
+                'repoUrl',
+                'promptSnippet',
+                'techStack',
+                'tags',
+                'readingTime',
+                'visibility',
+                'updatedAt'
+              ]) ||
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status',
+                'visibility',
+                'updatedAt'
+              ])
+            )
+          )
+        );
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(entryId) && (
+          existing().authorId == request.auth.uid ||
+          isAdmin()
+        );
+    }
+
+    // --- Collection: /creators/{creatorId} ---
+    match /creators/{creatorId} {
+      allow get: if isValidId(creatorId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(creatorId) &&
+        creatorId == request.auth.uid &&
+        isValidCreatorProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(creatorId) &&
+        isValidCreatorProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            creatorId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName',
+              'tagline',
+              'bio',
+              'specialty',
+              'location',
+              'website',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(creatorId) && (
+          creatorId == request.auth.uid ||
+          isAdmin()
+        );
+    }
+
+    // --- Collection: /admins/{adminId} (Locked client access) ---
+    match /admins/{adminId} {
+      allow read, write: if false;
+    }
+  }
+}

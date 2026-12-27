@@ -1,0 +1,315 @@
+{
+  "entities": {
+    "Artwork": {
+      "title": "Artwork",
+      "description": "A published or draft image/video creative work with full prompts, generation parameters, and structured workflow pipeline.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the creator who owns the artwork."
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Public display name of the creator."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Title of the visual or video work."
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Curatorial statement or creative note."
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["image", "video"],
+          "description": "Distinguishes still imagery from video/motion reels."
+        },
+        "mediaUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "External media URL, asset path, or local-media reference."
+        },
+        "posterUrl": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Optional cover/poster image URL for video items."
+        },
+        "aspectRatio": {
+          "type": "string",
+          "enum": ["16:9", "4:3", "3:4", "1:1", "9:16"],
+          "description": "Presentation aspect ratio in gallery grid."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Curatorial category."
+        },
+        "modelName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Primary generative model or renderer used."
+        },
+        "workflowEngine": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Workflow tool or platform."
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "description": "Positive prompt text."
+        },
+        "negativePrompt": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Optional negative prompt or constraints."
+        },
+        "parameters": {
+          "type": "object",
+          "description": "Structured technical generation parameters."
+        },
+        "workflowSteps": {
+          "type": "array",
+          "description": "Ordered list (max 12) of structured workflow pipeline stages."
+        },
+        "workflowCode": {
+          "type": "string",
+          "maxLength": 16000,
+          "description": "Optional ComfyUI / pipeline configuration snippet."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Bounded array (max 10) of descriptive keyword strings."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "draft"],
+          "description": "Controls whether public gallery visitors can view the work."
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Highlights work in the hero showcase."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "title",
+        "summary",
+        "mediaType",
+        "mediaUrl",
+        "posterUrl",
+        "aspectRatio",
+        "category",
+        "modelName",
+        "workflowEngine",
+        "prompt",
+        "negativePrompt",
+        "parameters",
+        "workflowSteps",
+        "workflowCode",
+        "tags",
+        "visibility",
+        "featured",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudioEntry": {
+      "title": "StudioEntry",
+      "description": "An AI creation project, long-form article, or creative idea/thought note published in the creator studio.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "entryType": {
+          "type": "string",
+          "enum": ["project", "article", "idea"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "completed", "experiment", "published", "note"]
+        },
+        "coverUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "demoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "repoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "promptSnippet": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "techStack": {
+          "type": "array",
+          "description": "Bounded array (max 10) of tools, models, or frameworks."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Bounded array (max 10) of topic tags."
+        },
+        "readingTime": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "draft"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "entryType",
+        "title",
+        "summary",
+        "content",
+        "category",
+        "status",
+        "coverUrl",
+        "demoUrl",
+        "repoUrl",
+        "promptSnippet",
+        "techStack",
+        "tags",
+        "readingTime",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CreatorProfile": {
+      "title": "CreatorProfile",
+      "description": "Public creator monograph biography with zero PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "specialty": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "website": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "tagline",
+        "bio",
+        "specialty",
+        "location",
+        "website",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/artworks/{artworkId}": {
+      "schema": { "$ref": "#/entities/Artwork" },
+      "description": "Portfolio artworks storing media links, prompts, parameters, and workflow pipelines."
+    },
+    "/entries/{entryId}": {
+      "schema": { "$ref": "#/entities/StudioEntry" },
+      "description": "AI creative projects, articles, and thought/idea notes."
+    },
+    "/creators/{creatorId}": {
+      "schema": { "$ref": "#/entities/CreatorProfile" },
+      "description": "Public creator bio profiles indexed by creator UID."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "造境画廊",
+  "description": "个人 AI 视觉艺术与影像作品画廊，支持上传展示图片与视频作品、完整提示词、生成参数及可视化工作流管线。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
